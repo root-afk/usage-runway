@@ -1,5 +1,13 @@
 {
   "name": "usage-runway",
-  "owner": { "name": "root-afk" },
-  "plugins": [{ "name": "usage-runway", "source": "./" }]
+  "description": "A Claude Code pane charting your plan usage limits and when your pace runs each one out",
+  "owner": {
+    "name": "root-afk"
+  },
+  "plugins": [
+    {
+      "name": "usage-runway",
+      "source": "./"
+    }
+  ]
 }
