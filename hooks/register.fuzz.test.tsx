@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { chartSvg, pace, project } from './register'
-import type { Point } from './register'
+import type { Point, Projection } from './register'
 import type { Reading, Spend } from '../types'
 
 // Fuzzes the weekly projection end to end: readings -> project -> weekPath -> pace -> both charts. Inputs are drawn
@@ -47,10 +47,10 @@ test('fuzz: the weekly projection holds its invariants in every corner', () => {
       wReset: (wReset - NOW) / M, wPct, wPct0, five: hasFive && { fReset: (fReset - NOW) / M, fPct, fPct0, paired },
       t0: (t0 - NOW) / M, tokens, recent,
     })
-    const fail = (what: string) => { throw new Error(`fuzz case ${i}: ${what}: ${inputs()}`) }
+    const fail = (what: string): never => { throw new Error(`fuzz case ${i}: ${what}: ${inputs()}`) }
     const check = (ok: boolean, what: string) => { if (!ok) fail(what) }
 
-    let p, five
+    let p!: Projection, five: Projection | undefined
     try {
       p = project('seven_day', readings, spend, NOW)!
       five = project('five_hour', readings, spend, NOW)
@@ -84,7 +84,7 @@ test('fuzz: the weekly projection holds its invariants in every corner', () => {
       if (end[1] < 100 && wReset > NOW) check(end[0] === wReset, `${name}: stops short of the reset at ${at(end)}`)
       if (wPct < 100) {
         // `rate` until the 5-hour reset, `later` after it: two straight pieces.
-        const line = Math.min(100, wPct + Math.max(0, rate) * Math.max(0, Math.min(curEnd, wReset) - NOW) + Math.max(0, later) * Math.max(0, wReset - curEnd))
+        const line = Math.min(100, wPct + Math.max(0, rate) * Math.max(0, Math.min(curEnd, wReset) - NOW) + Math.max(0, later!) * Math.max(0, wReset - curEnd))
         check(Math.abs(end[1] - line) <= EPS * Math.max(1, line), `${name}: path ends at ${end[1]}, the two-piece line at ${line}`)
       }
       if (rate !== later && wReset > curEnd) tag('burst hands over to the average')

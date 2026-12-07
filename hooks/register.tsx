@@ -491,7 +491,9 @@ export function chartSvg(p: Projection, all: Reading[], now: number, week?: Proj
   const seen = all.filter(r => r.kind === p.kind && r.t >= w0)
   parts.push(`<polyline points="${[...seen.map(r => `${X(r.t)},${Y(r.pct)}`), `${X(now)},${Y(p.pct)}`].join(' ')}" fill="none" stroke="${C.usage}" stroke-width="2" stroke-linejoin="round"/>`)
   if (v.zoomed && seen.length <= 120) for (const r of seen) parts.push(`<circle cx="${X(r.t)}" cy="${Y(r.pct)}" r="1.6" fill="${C.usage}"/>`)
-  for (const [rate, color, path] of [[p.avgRate, C.avg, p.avgPath], [p.instRate, C.inst, p.instPath]] as const) {
+  // The recent pace is drawn only until the current 5-hour window resets, its path's first piece: past that it
+  // hands over to the average, which the average's own line already shows, so drawing it on would bend the line.
+  for (const [rate, color, path] of [[p.avgRate, C.avg, p.avgPath], [p.instRate, C.inst, p.instPath?.slice(0, 2)]] as const) {
     if (rate === undefined) continue
     if (path) {
       // The amended path, cut at the view's right edge.

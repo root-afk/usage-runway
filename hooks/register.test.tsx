@@ -95,6 +95,18 @@ test('a burst hands over to the average pace at the 5-hour reset', () => {
   expect(weekPath(90, NOW + 2 * D, NOW, 20 / H, 0.5 / H, NOW + H)).toEqual([[NOW, 90], [NOW + H / 2, 100]])
 })
 
+test('the weekly chart draws the recent pace only to the 5-hour reset, never bent into the average', () => {
+  const D = 24 * H, reset = new Date(NOW + 2 * D).toISOString(), rs = [{ t: NOW, kind: 'seven_day', pct: 20, resetsAt: reset }]
+  const base = project('seven_day', rs, [], NOW)!
+  // 10%/h for the hour left in this 5-hour window, then the average.
+  const p = { ...base, instRate: 10 / H, instPath: weekPath(20, NOW + 2 * D, NOW, 10 / H, 0.5 / H, NOW + H) }
+  expect(p.instPath).toHaveLength(3)
+  const svg = chartSvg(p, rs, NOW)!
+  const amber = [...svg.matchAll(/<polyline points="([^"]+)" fill="none" stroke="#f59e0b"/g)].map(m => m[1]!.split(' '))
+  expect(amber).toHaveLength(1)
+  expect(amber[0]).toHaveLength(2) // now, and the 5-hour reset: one straight piece
+})
+
 test('the clock: 12-hour by default, 24-hour with UTC, weekdays in words', () => {
   expect(hhmm(new Date(2026, 0, 1, 17, 5).getTime())).toBe('5:05 PM')
   expect(hhmm(new Date(2026, 0, 1, 17, 0).getTime())).toBe('5 PM')
@@ -345,7 +357,7 @@ test('time stamps are on by default: after each prompt and tool result, an error
   }
   // The plugin under test is its own copy of the module, on this computer's zone: its line is this copy's with none set.
   const line = stampLine(NOW)
-  await $.prompt.submit({ text: 'hi', context: ['theirs'] })
+  await $.prompt.submit({ text: 'hi', context: ['theirs'], wait: false, origin: { kind: 'composer' } })
   expect(seen.prompt.context).toEqual(['theirs', line])
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).context).toEqual([line])
   expect((await $.tool.call({ tool: 'Bash', command: 'bad' })).context).toEqual([line])
@@ -360,7 +372,7 @@ test('the first run says stamps are on, once; Turn off stops them and is kept', 
   await ui.press({ key: 'stamps-off' })
   expect(await ui.find({ type: 'Text', text: /^Time stamps (are on|for Claude are on)/ })).toBeFalsy()
   expect(stored).toEqual({ stamps: 'off', stampsAsked: true })
-  await $.prompt.submit({ text: 'hi' })
+  await $.prompt.submit({ text: 'hi', wait: false, origin: { kind: 'composer' } })
   expect(seen.prompt.context ?? []).toEqual([])
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).context).toBe(undefined)
   await ui.unmount()
@@ -378,7 +390,7 @@ test('a choice made in an earlier session is kept, and its notice not shown agai
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /^Time stamps (are on|for Claude are on)/ })).toBeFalsy()
-  await $.prompt.submit({ text: 'hi' })
+  await $.prompt.submit({ text: 'hi', wait: false, origin: { kind: 'composer' } })
   expect(seen.prompt.context ?? []).toEqual([])
   await ui.unmount()
 })
@@ -387,7 +399,7 @@ test('another clock wins: no second stamp, and the pane says why', async ($, on)
   const seen = stampStubs(on, ['Current time: 9:41 AM'])
   await startWith($, on, [])
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).context).toEqual(['Current time: 9:41 AM'])
-  await $.prompt.submit({ text: 'hi', context: ['theirs'] })
+  await $.prompt.submit({ text: 'hi', context: ['theirs'], wait: false, origin: { kind: 'composer' } })
   expect(seen.prompt.context).toEqual(['theirs'])
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /another (hook|clock)/i })).toBeTruthy()
