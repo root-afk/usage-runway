@@ -1,0 +1,10 @@
+{
+  "name": "usage-runway",
+  "version": "0.4.2",
+  "description": "Pane charting your plan's usage limits and when your current pace would run each one out",
+  "author": {
+    "name": "root-afk"
+  },
+  "types": "./types/index.d.ts",
+  "license": "MIT"
+}

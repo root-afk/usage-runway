@@ -1,0 +1,5 @@
+{
+  "name": "usage-runway",
+  "owner": { "name": "root-afk" },
+  "plugins": [{ "name": "usage-runway", "source": "./" }]
+}
